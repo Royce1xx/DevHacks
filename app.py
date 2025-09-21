@@ -279,6 +279,48 @@ class SentiSwingPredictor:
             
         except Exception as e:
             return f"Stock description unavailable: {str(e)}"
+    
+    def get_projected_return(self, ticker, prediction_result):
+        """Get AI-generated projected return for 1 month"""
+        try:
+            # Set your OpenAI API key here
+            openai.api_key = os.getenv('OPENAI_API_KEY')
+            
+            if not openai.api_key:
+                return "Projected return not available (API key not set)"
+            
+            prompt = f"""
+            Based on the following stock analysis for {ticker}, provide a realistic 1-month projected return:
+            
+            - Prediction: {prediction_result['prediction']}
+            - Confidence: {prediction_result['confidence']:.1f}%
+            - News sentiment: {prediction_result['avg_sentiment']:.3f}
+            - Current price: ${prediction_result['current_price']:.2f}
+            - News articles analyzed: {prediction_result['news_count']}
+            
+            Provide:
+            1. Projected return percentage (realistic range)
+            2. Brief reasoning based on sentiment and confidence
+            3. Risk assessment (Low/Medium/High)
+            
+            Keep it professional and realistic for investors. Format as: "Projected Return: X% to Y% | Risk: Z | Reasoning: ..."
+            """
+            
+            client = openai.OpenAI(api_key=openai.api_key)
+            response = client.chat.completions.create(
+                model="gpt-3.5-turbo",
+                messages=[
+                    {"role": "system", "content": "You are a financial analyst providing realistic return projections. Be conservative and professional."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_tokens=200,
+                temperature=0.7
+            )
+            
+            return response.choices[0].message.content.strip()
+            
+        except Exception as e:
+            return f"Projected return unavailable: {str(e)}"
 
 # Initialize predictor
 predictor = SentiSwingPredictor()
@@ -344,6 +386,79 @@ def describe():
         return jsonify({
             'ticker': ticker,
             'description': description
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/project', methods=['POST'])
+def project():
+    """API endpoint for projected returns"""
+    try:
+        data = request.get_json()
+        ticker = data.get('ticker', '').strip().upper()
+        
+        if not ticker:
+            return jsonify({'error': 'No ticker provided'}), 400
+        
+        # Get prediction first
+        prediction_result = predictor.predict(ticker)
+        
+        # Get projected return
+        projection = predictor.get_projected_return(ticker, prediction_result)
+        
+        return jsonify({
+            'ticker': ticker,
+            'projection': projection
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/watchlist', methods=['GET'])
+def get_watchlist():
+    """Get current watchlist"""
+    try:
+        # For now, return empty watchlist - frontend will handle localStorage
+        return jsonify({'watchlist': []})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/watchlist/add', methods=['POST'])
+def add_to_watchlist():
+    """Add stock to watchlist"""
+    try:
+        data = request.get_json()
+        ticker = data.get('ticker', '').strip().upper()
+        
+        if not ticker:
+            return jsonify({'error': 'No ticker provided'}), 400
+        
+        # Get prediction for the stock
+        prediction_result = predictor.predict(ticker)
+        
+        return jsonify({
+            'ticker': ticker,
+            'added': True,
+            'prediction': prediction_result
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/watchlist/remove', methods=['POST'])
+def remove_from_watchlist():
+    """Remove stock from watchlist"""
+    try:
+        data = request.get_json()
+        ticker = data.get('ticker', '').strip().upper()
+        
+        if not ticker:
+            return jsonify({'error': 'No ticker provided'}), 400
+        
+        return jsonify({
+            'ticker': ticker,
+            'removed': True
         })
         
     except Exception as e:
