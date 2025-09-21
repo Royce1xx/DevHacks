@@ -448,6 +448,12 @@
                 <p id="explanationText" style="color: #64748b; line-height: 1.6; margin-bottom: 15px;"></p>
                 <button id="explainBtn" class="explain-btn" style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500;">Get AI Explanation</button>
             </div>
+            
+            <div class="stock-description" id="stockDescription" style="display: none; margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <h3 style="margin-bottom: 15px; color: #1e293b;"><i class="fas fa-info-circle"></i> Company Overview</h3>
+                <p id="descriptionText" style="color: #64748b; line-height: 1.6; margin-bottom: 15px;"></p>
+                <button id="describeBtn" class="describe-btn" style="background: #10b981; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500;">Get Company Description</button>
+            </div>
         </div>
     </div>
 
@@ -533,6 +539,10 @@
             // Show AI explanation section
             document.getElementById('aiExplanation').style.display = 'block';
             document.getElementById('explanationText').textContent = 'Click the button below to get an AI-powered explanation of this recommendation.';
+            
+            // Show stock description section
+            document.getElementById('stockDescription').style.display = 'block';
+            document.getElementById('descriptionText').textContent = 'Click the button below to get an AI-generated company overview.';
         }
 
         function updateSentimentBar(sentiment) {
@@ -645,6 +655,19 @@
                     getAIExplanation(ticker);
                 });
             }
+            
+            const describeBtn = document.getElementById('describeBtn');
+            if (describeBtn) {
+                describeBtn.addEventListener('click', function() {
+                    const ticker = document.getElementById('tickerDisplay').textContent;
+                    if (!ticker) {
+                        showError('Please search for a stock first');
+                        return;
+                    }
+                    
+                    getStockDescription(ticker);
+                });
+            }
         });
         
         function getAIExplanation(ticker) {
@@ -679,6 +702,41 @@
                 explainBtn.disabled = false;
                 explainBtn.textContent = 'Get AI Explanation';
                 explanationText.textContent = `❌ Failed to get AI explanation: ${error.message}`;
+            });
+        }
+        
+        function getStockDescription(ticker) {
+            const describeBtn = document.getElementById('describeBtn');
+            const descriptionText = document.getElementById('descriptionText');
+            
+            // Show loading state
+            describeBtn.disabled = true;
+            describeBtn.textContent = 'Getting Description...';
+            descriptionText.textContent = '🤖 AI is generating company overview...';
+            
+            fetch('/api/describe', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ ticker: ticker })
+            })
+            .then(response => response.json())
+            .then(data => {
+                describeBtn.disabled = false;
+                describeBtn.textContent = 'Get Company Description';
+                
+                if (data.error) {
+                    descriptionText.textContent = `❌ Error: ${data.error}`;
+                    return;
+                }
+                
+                descriptionText.textContent = data.description;
+            })
+            .catch(error => {
+                describeBtn.disabled = false;
+                describeBtn.textContent = 'Get Company Description';
+                descriptionText.textContent = `❌ Failed to get description: ${error.message}`;
             });
         }
     </script>

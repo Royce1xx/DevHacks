@@ -245,6 +245,40 @@ class SentiSwingPredictor:
             
         except Exception as e:
             return f"AI explanation unavailable: {str(e)}"
+    
+    def get_stock_description(self, ticker):
+        """Get AI-generated stock description"""
+        try:
+            # Set your OpenAI API key here
+            openai.api_key = os.getenv('OPENAI_API_KEY')
+            
+            if not openai.api_key:
+                return "Stock description not available (API key not set)"
+            
+            prompt = f"""
+            Provide a brief, professional description of {ticker} stock for a financial platform. Include:
+            - What the company does (1-2 sentences)
+            - Key business focus or industry
+            - Notable characteristics or market position
+            
+            Keep it concise (3-4 sentences) and professional for investors.
+            """
+            
+            client = openai.OpenAI(api_key=openai.api_key)
+            response = client.chat.completions.create(
+                model="gpt-3.5-turbo",
+                messages=[
+                    {"role": "system", "content": "You are a financial analyst providing stock descriptions. Be concise and professional."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_tokens=200,
+                temperature=0.7
+            )
+            
+            return response.choices[0].message.content.strip()
+            
+        except Exception as e:
+            return f"Stock description unavailable: {str(e)}"
 
 # Initialize predictor
 predictor = SentiSwingPredictor()
@@ -289,6 +323,27 @@ def explain():
         return jsonify({
             'ticker': ticker,
             'explanation': explanation
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/describe', methods=['POST'])
+def describe():
+    """API endpoint for stock descriptions"""
+    try:
+        data = request.get_json()
+        ticker = data.get('ticker', '').strip().upper()
+        
+        if not ticker:
+            return jsonify({'error': 'No ticker provided'}), 400
+        
+        # Get AI description
+        description = predictor.get_stock_description(ticker)
+        
+        return jsonify({
+            'ticker': ticker,
+            'description': description
         })
         
     except Exception as e:
