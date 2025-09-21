@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentiSwing - AI Stock Predictions</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            color: #1e293b;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            color: #64748b;
+        }
+
+        .search-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            margin-bottom: 30px;
+        }
+
+        .search-container {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 16px;
+            background: white;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .search-btn {
+            padding: 12px 24px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .search-btn:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .quick-stocks {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .quick-stock {
+            padding: 6px 12px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875em;
+            color: #64748b;
+            transition: all 0.2s;
+        }
+
+        .quick-stock:hover {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        .result-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .ticker {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .prediction {
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .prediction.buy {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .prediction.sell {
+            background: #f44336;
+            color: white;
+        }
+
+        .prediction.unknown {
+            background: #ff9800;
+            color: white;
+        }
+
+        .confidence {
+            font-size: 1.1rem;
+            color: #666;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sentiment-bar {
+            background: #f0f0f0;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .sentiment-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+
+        .sentiment-positive {
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+        }
+
+        .sentiment-negative {
+            background: linear-gradient(90deg, #f44336, #FF9800);
+        }
+
+        .sentiment-neutral {
+            background: linear-gradient(90deg, #2196F3, #03DAC6);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .success-message {
+            background: #e8f5e8;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .top-stocks-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            margin-bottom: 30px;
+        }
+
+        .top-stocks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .top-stock-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .top-stock-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
+            border-color: #3b82f6;
+        }
+
+        .top-stock-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+            border-radius: 12px 12px 0 0;
+        }
+
+        .top-stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .top-stock-ticker {
+            font-size: 1.25em;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .top-stock-rank {
+            background: #3b82f6;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.75em;
+        }
+
+        .top-stock-price {
+            font-size: 1.1em;
+            margin-bottom: 8px;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .top-stock-confidence {
+            font-size: 1em;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #1e293b;
+        }
+
+        .top-stock-sentiment {
+            font-size: 0.875em;
+            color: #64748b;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .search-container {
+                flex-direction: column;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-chart-line"></i> SentiSwing</h1>
+            <p>AI-Powered Stock Predictions Based on News Sentiment</p>
+        </div>
+
+        <div class="search-section">
+            <div class="search-container">
+                <input type="text" class="search-input" id="tickerInput" placeholder="Enter stock ticker (e.g., AAPL, TSLA, MSFT)" autocomplete="off">
+                <button class="search-btn" id="searchBtn" onclick="searchStock()">
+                    <i class="fas fa-search"></i> Analyze
+                </button>
+            </div>
+            
+            <div class="quick-stocks">
+                <span style="color: #666; margin-right: 10px;">Quick picks:</span>
+                <button class="quick-stock" onclick="quickSearch('AAPL')">AAPL</button>
+                <button class="quick-stock" onclick="quickSearch('TSLA')">TSLA</button>
+                <button class="quick-stock" onclick="quickSearch('MSFT')">MSFT</button>
+                <button class="quick-stock" onclick="quickSearch('GOOGL')">GOOGL</button>
+                <button class="quick-stock" onclick="quickSearch('AMZN')">AMZN</button>
+                <button class="quick-stock" onclick="quickSearch('NVDA')">NVDA</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing stock sentiment and making prediction...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+        <div class="success-message" id="success"></div>
+
+        <div class="top-stocks-section" id="topStocksSection">
+           <h2 style="text-align: center; margin-bottom: 20px; color: #333;">
+               <i class="fas fa-trophy"></i> Top 5 BUY Recommendations
+           </h2>
+            <div class="top-stocks-grid" id="topStocksGrid">
+                <!-- Top stocks will be loaded here -->
+            </div>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-header">
+                <div class="ticker" id="tickerDisplay"></div>
+                <div class="prediction" id="predictionDisplay"></div>
+                <div class="confidence" id="confidenceDisplay"></div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="currentPrice">$0.00</div>
+                    <div class="stat-label">Current Price</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="newsCount">0</div>
+                    <div class="stat-label">News Articles</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgSentiment">0.000</div>
+                    <div class="stat-label">Avg Sentiment</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgRelevance">0.000</div>
+                    <div class="stat-label">Avg Relevance</div>
+                </div>
+            </div>
+
+            <div class="sentiment-visualization">
+                <h3 style="margin-bottom: 15px;">Sentiment Analysis</h3>
+                <div class="sentiment-bar">
+                    <div class="sentiment-fill" id="sentimentBar"></div>
+                </div>
+                <p style="text-align: center; margin-top: 10px; color: #666;" id="sentimentText"></p>
+            </div>
+            
+            <div class="ai-explanation" id="aiExplanation" style="display: none; margin-top: 20px; padding: 20px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <h3 style="margin-bottom: 15px; color: #1e293b;"><i class="fas fa-robot"></i> AI Analysis</h3>
+                <p id="explanationText" style="color: #64748b; line-height: 1.6; margin-bottom: 15px;"></p>
+                <button id="explainBtn" class="explain-btn" style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500;">Get AI Explanation</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function searchStock() {
+            const ticker = document.getElementById('tickerInput').value.trim().toUpperCase();
+            if (!ticker) {
+                showError('Please enter a stock ticker');
+                return;
+            }
+            
+            analyzeStock(ticker);
+        }
+
+        function quickSearch(ticker) {
+            document.getElementById('tickerInput').value = ticker;
+            analyzeStock(ticker);
+        }
+
+        function analyzeStock(ticker) {
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('success').style.display = 'none';
+            document.getElementById('searchBtn').disabled = true;
+
+            // Make API call
+            fetch('/api/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ ticker: ticker })
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('searchBtn').disabled = false;
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                displayResults(data);
+            })
+            .catch(error => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('searchBtn').disabled = false;
+                showError('Failed to analyze stock: ' + error.message);
+            });
+        }
+
+        function displayResults(data) {
+            // Update ticker and prediction
+            document.getElementById('tickerDisplay').textContent = data.ticker;
+            document.getElementById('predictionDisplay').textContent = data.prediction;
+            document.getElementById('predictionDisplay').className = `prediction ${data.prediction.toLowerCase()}`;
+            document.getElementById('confidenceDisplay').textContent = `${data.confidence}% confidence`;
+
+            // Update stats
+            document.getElementById('currentPrice').textContent = `$${data.current_price}`;
+            document.getElementById('newsCount').textContent = data.news_count;
+            document.getElementById('avgSentiment').textContent = data.avg_sentiment;
+            document.getElementById('avgRelevance').textContent = data.avg_relevance;
+
+            // Update sentiment visualization
+            updateSentimentBar(data.avg_sentiment);
+
+            // Show results
+            document.getElementById('resultSection').style.display = 'block';
+
+            // Show success message
+            if (data.prediction === 'BUY') {
+                showSuccess('🟢 Strong BUY signal detected! Consider purchasing this stock.');
+            } else if (data.prediction === 'SELL') {
+                showSuccess('🔴 SELL signal detected! Consider selling this stock.');
+            } else {
+                showSuccess('⚪ Insufficient data for a clear recommendation.');
+            }
+            
+            // Show AI explanation section
+            document.getElementById('aiExplanation').style.display = 'block';
+            document.getElementById('explanationText').textContent = 'Click the button below to get an AI-powered explanation of this recommendation.';
+        }
+
+        function updateSentimentBar(sentiment) {
+            const bar = document.getElementById('sentimentBar');
+            const text = document.getElementById('sentimentText');
+            
+            // Convert sentiment (-1 to 1) to percentage (0 to 100)
+            const percentage = Math.max(0, Math.min(100, (sentiment + 1) * 50));
+            bar.style.width = percentage + '%';
+            
+            // Set color based on sentiment
+            if (sentiment > 0.1) {
+                bar.className = 'sentiment-fill sentiment-positive';
+                text.textContent = `Positive sentiment (${(sentiment * 100).toFixed(1)}%)`;
+            } else if (sentiment < -0.1) {
+                bar.className = 'sentiment-fill sentiment-negative';
+                text.textContent = `Negative sentiment (${(sentiment * 100).toFixed(1)}%)`;
+            } else {
+                bar.className = 'sentiment-fill sentiment-neutral';
+                text.textContent = `Neutral sentiment (${(sentiment * 100).toFixed(1)}%)`;
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('success');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+        }
+
+        // Allow Enter key to search
+        document.getElementById('tickerInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchStock();
+            }
+        });
+
+        // Auto-focus search input
+        document.getElementById('tickerInput').focus();
+
+        // Load top stocks on page load
+        window.addEventListener('load', function() {
+            loadTopStocks();
+        });
+
+        function loadTopStocks() {
+            const grid = document.getElementById('topStocksGrid');
+            grid.innerHTML = '<div style="text-align: center; padding: 40px; color: #666;">🔄 Loading top BUY recommendations...</div>';
+            
+            fetch('/api/top-stocks')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        console.error('Error loading top stocks:', data.error);
+                        grid.innerHTML = '<div style="text-align: center; padding: 40px; color: #f44336;">❌ Error loading recommendations</div>';
+                        return;
+                    }
+                    
+                    if (data.top_stocks && data.top_stocks.length > 0) {
+                        displayTopStocks(data.top_stocks);
+                    } else {
+                        grid.innerHTML = '<div style="text-align: center; padding: 40px; color: #666;">📊 No strong BUY signals found. Try searching individual stocks!</div>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading top stocks:', error);
+                    grid.innerHTML = '<div style="text-align: center; padding: 40px; color: #f44336;">❌ Error loading recommendations</div>';
+                });
+        }
+
+        function displayTopStocks(stocks) {
+            const grid = document.getElementById('topStocksGrid');
+            grid.innerHTML = '';
+
+            stocks.forEach((stock, index) => {
+                const card = document.createElement('div');
+                card.className = 'top-stock-card';
+                card.onclick = () => analyzeStock(stock.ticker);
+
+                card.innerHTML = `
+                    <div class="top-stock-header">
+                        <div class="top-stock-ticker">${stock.ticker}</div>
+                        <div class="top-stock-rank">#${index + 1}</div>
+                    </div>
+                    <div class="top-stock-price">$${stock.current_price}</div>
+                    <div class="top-stock-confidence">${stock.confidence}% confidence</div>
+                    <div class="top-stock-sentiment">Sentiment: ${stock.avg_sentiment}</div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+        
+        // AI Explanation functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const explainBtn = document.getElementById('explainBtn');
+            if (explainBtn) {
+                explainBtn.addEventListener('click', function() {
+                    const ticker = document.getElementById('tickerDisplay').textContent;
+                    if (!ticker) {
+                        showError('Please search for a stock first');
+                        return;
+                    }
+                    
+                    getAIExplanation(ticker);
+                });
+            }
+        });
+        
+        function getAIExplanation(ticker) {
+            const explainBtn = document.getElementById('explainBtn');
+            const explanationText = document.getElementById('explanationText');
+            
+            // Show loading state
+            explainBtn.disabled = true;
+            explainBtn.textContent = 'Getting AI Analysis...';
+            explanationText.textContent = '🤖 AI is analyzing the recommendation...';
+            
+            fetch('/api/explain', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ ticker: ticker })
+            })
+            .then(response => response.json())
+            .then(data => {
+                explainBtn.disabled = false;
+                explainBtn.textContent = 'Get AI Explanation';
+                
+                if (data.error) {
+                    explanationText.textContent = `❌ Error: ${data.error}`;
+                    return;
+                }
+                
+                explanationText.textContent = data.explanation;
+            })
+            .catch(error => {
+                explainBtn.disabled = false;
+                explainBtn.textContent = 'Get AI Explanation';
+                explanationText.textContent = `❌ Failed to get AI explanation: ${error.message}`;
+            });
+        }
+    </script>
+</body>
+</html>
